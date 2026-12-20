@@ -1,412 +1,138 @@
-# Project & Blog Query MCP Server
+# simple-mcp-server
 
-A Model Context Protocol (MCP) server that provides intelligent querying of both project portfolios AND blog posts via HTTP API, deployable on Vercel. Perfect for LLM integration to answer questions about your complete technical journey.
+**Your portfolio, as an MCP server. Any LLM can now search, rank and explain everything you've built and written, live over HTTP or plugged straight into Claude.**
 
-## 🎯 Features
+[![CI](https://github.com/myselfshravan/simple-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/myselfshravan/simple-mcp-server/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![MCP](https://img.shields.io/badge/Model%20Context%20Protocol-server-black)
 
-- **Smart Project Search**: Query projects by keywords, technologies, categories, or impact level
-- **Blog Post Search**: Find blog posts by title, description, and topics
-- **Unified Search**: Search across both projects and blogs simultaneously
-- **Technology Filtering**: Find projects using specific technologies (React, Node.js, Python, etc.)
-- **Portfolio Analytics**: Get insights and statistics about both projects and blog content
-- **LLM Optimized**: Structured JSON responses perfect for AI integration
-- **Fuzzy Matching**: Intelligent search with relevance scoring
-- **Static Data**: Easy-to-maintain JSON files for projects and blogs
+A recruiter asks their AI assistant *"What has Shravan shipped with Next.js?"* and gets a sourced, ranked answer, pulled from the real project and blog catalogue. No scraping, no stale PDF résumé. That's this repo.
 
-## 🔧 MCP Tools
+It's a Model Context Protocol server with **11 tools** across projects, blogs and unified search. One tool registry powers two transports:
 
-### `query_projects` - Smart Project Search
+- **HTTP on Vercel**: `GET /api/tools`, `POST /api/call`. It's live now at `https://simple-mcp-server-theta.vercel.app`.
+- **stdio**: drop it into Claude Desktop, Claude Code, Cursor or any MCP client.
 
-Search and filter projects based on multiple criteria with intelligent relevance scoring.
+## Why it's cool
 
-**Parameters:**
+- **Your career as a tool call.** LLMs stop guessing about your work. They query it.
+- **Relevance-ranked search.** Name, description, tech stack, tags and category are weighted and scored. High-impact work gets a boost.
+- **Unified search.** `search_all` blends projects and blog posts into one ranked list, so an answer can cite the build *and* the write-up.
+- **Zero database.** Two JSON files are the whole backend. Edit, push, done.
+- **Serverless and stateless.** Cold starts in milliseconds on Vercel's free tier.
 
-- `query` (required): Search keywords (project name, technology, description)
-- `category`: Filter by category (api, web-app, mobile-app, ml, utility)
-- `status`: Filter by status (production, development, prototype, archived)
-- `impact`: Filter by impact level (high, medium, low)
-- `technology`: Filter by specific technology
-- `limit`: Maximum results to return (default: 10)
+## How it works
 
-### `get_project` - Project Details
+```mermaid
+flowchart LR
+    subgraph Clients
+        A[Claude Desktop / Claude Code<br/>Cursor / any MCP client]
+        B[LLM agents, scripts,<br/>curl, web apps]
+    end
+    A -- stdio --> S[src/index.js<br/>MCP stdio server]
+    B -- HTTPS --> V[api/tools.js<br/>api/call.js<br/>Vercel functions]
+    S --> H[src/handlers.js<br/>11-tool registry]
+    V --> H
+    H --> Q[src/queryEngine.js<br/>scoring, filters, stats]
+    Q --> D[(data/projects.json<br/>data/blogs.json)]
+```
 
-Get comprehensive information about a specific project by ID.
+Both transports import the same `tools` + `callTool` from `src/handlers.js`, so a tool added once shows up everywhere.
 
-**Parameters:**
-
-- `id` (required): Project identifier (e.g., 'mcp-server', 'portfolio-website')
-
-### `list_projects` - List All Projects
-
-List all projects with optional sorting and metadata.
-
-**Parameters:**
-
-- `sortBy`: Sort field (created, name, impact, status) - default: created
-- `order`: Sort order (asc, desc) - default: desc
-
-### `get_project_stats` - Portfolio Statistics
-
-Get comprehensive portfolio analytics including technology distribution, project counts, and recent projects.
-
-### `query_blogs` - Smart Blog Search
-
-Search and filter blog posts based on title, description, or keywords with intelligent relevance scoring.
-
-**Parameters:**
-
-- `query` (required): Search keywords (blog title, topic, description)
-- `limit`: Maximum results to return (default: 10)
-
-### `get_blog` - Blog Details
-
-Get detailed information about a specific blog post by title or URL.
-
-**Parameters:**
-
-- `title`: Blog post title (partial matches allowed)
-- `url`: Exact blog post URL
-
-### `list_blogs` - List All Blogs
-
-List all blog posts with optional sorting.
-
-**Parameters:**
-
-- `sortBy`: Sort field (title, url) - default: title
-- `order`: Sort order (asc, desc) - default: asc
-
-### `get_blog_stats` - Blog Statistics
-
-Get comprehensive blog analytics including topic distribution, total count, and recent posts.
-
-### `search_all` - Unified Search
-
-Search across both projects AND blogs simultaneously with combined, relevance-ranked results.
-
-**Parameters:**
-
-- `query` (required): Search keywords to find across all content
-- `limit`: Maximum total results to return (default: 10)
-
-## API Endpoints
-
-### GET /api/tools
-
-Lists all available MCP tools and their schemas.
+## Quickstart
 
 ```bash
-curl https://simple-mcp-server-theta.vercel.app/api/tools
-```
-
-### POST /api/call
-
-Execute any MCP tool with arguments.
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{"name": "TOOL_NAME", "arguments": {...}}'
-```
-
-### GET /api/health
-
-Health check endpoint.
-
-```bash
-curl https://simple-mcp-server-theta.vercel.app/api/health
-```
-
-## 🚀 Usage Examples
-
-### Search for React Projects
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "query_projects",
-    "arguments": {
-      "query": "React"
-    }
-  }'
-```
-
-### Get High-Impact Projects
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "query_projects", 
-    "arguments": {
-      "query": "",
-      "impact": "high"
-    }
-  }'
-```
-
-### Find Production APIs
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "query_projects",
-    "arguments": {
-      "query": "",
-      "category": "api",
-      "status": "production"
-    }
-  }'
-```
-
-### Get Specific Project Details
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "get_project",
-    "arguments": {
-      "id": "mcp-server"
-    }
-  }'
-```
-
-### Get Portfolio Statistics
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "get_project_stats",
-    "arguments": {}
-  }'
-```
-
-### Search Blog Posts
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "query_blogs",
-    "arguments": {
-      "query": "Next.js"
-    }
-  }'
-```
-
-### Get Blog by Title
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "get_blog",
-    "arguments": {
-      "title": "automation"
-    }
-  }'
-```
-
-### Search Everything (Projects + Blogs)
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "search_all",
-    "arguments": {
-      "query": "React",
-      "limit": 8
-    }
-  }'
-```
-
-### Get Blog Statistics
-
-```bash
-curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "get_blog_stats",
-    "arguments": {}
-  }'
-```
-
-## 🤖 LLM Integration Examples
-
-This server is designed to work seamlessly with LLMs for comprehensive knowledge retrieval. Here are some examples:
-
-### Example 1: Project-Specific Query
-
-**User Query:** *"Show me Shravan's React projects with high impact"*
-
-**LLM Tool Call:**
-
-```json
-{
-  "name": "query_projects",
-  "arguments": {
-    "query": "React",
-    "impact": "high"
-  }
-}
-```
-
-**LLM Response:** *"Shravan has several high-impact React projects. The main ones include his Personal Portfolio built with React, Next.js, and Tailwind CSS, and the F&B QR Ordering System that serves 2000+ monthly users with real-time kitchen updates."*
-
-### Example 2: Blog Discovery
-
-**User Query:** *"What has Shravan written about automation?"*
-
-**LLM Tool Call:**
-
-```json
-{
-  "name": "query_blogs",
-  "arguments": {
-    "query": "automation"
-  }
-}
-```
-
-**LLM Response:** *"Shravan has written several blog posts about automation, including 'Automating the Unautomatable: Restaurant Reservation Bot' where he built a Python bot to secure restaurant reservations, and 'Automating IPL Ticket Booking' showing how he automated high-demand sports ticket purchases."*
-
-### Example 3: Unified Knowledge Search
-
-**User Query:** *"Tell me everything about Shravan's work with Next.js"*
-
-**LLM Tool Call:**
-
-```json
-{
-  "name": "search_all",
-  "arguments": {
-    "query": "Next.js",
-    "limit": 10
-  }
-}
-```
-
-**LLM Response:** *"Shravan has extensive experience with Next.js across both projects and documentation. He built NoteRep using Next.js, serving 2000+ students, and recently wrote a comprehensive blog post about 'Migrating the old portfolio website to Next.js 15' detailing the performance improvements and developer experience enhancements with Turbopack."*
-
-### Example 4: Cross-Reference Discovery  
-
-**User Query:** *"Show me projects that have related blog posts"*
-
-This query would use `search_all` to find connections between projects and their documentation, providing a complete picture of both the technical implementation and the learning journey.
-
-## 📁 Data Management
-
-### Adding New Projects
-
-Edit `data/projects.json` and add your project following the schema:
-
-```json
-{
-  "id": "unique-project-id",
-  "name": "Project Name",
-  "description": "Detailed description of the project",
-  "technologies": ["Tech1", "Tech2", "Tech3"],
-  "impact": "high",
-  "status": "production", 
-  "category": "web-app",
-  "tags": ["tag1", "tag2"],
-  "links": {
-    "github": "https://github.com/user/repo",
-    "live": "https://project-url.com"
-  },
-  "created": "2024-12-01",
-  "highlights": [
-    "Key feature 1",
-    "Key feature 2"
-  ]
-}
-```
-
-### Project Schema
-
-- **Required**: `id`, `name`, `description`, `technologies`, `impact`, `status`, `category`, `created`
-- **Optional**: `tags`, `links`, `highlights`
-- **Categories**: `api`, `web-app`, `mobile-app`, `ml`, `utility`
-- **Status**: `production`, `development`, `prototype`, `archived`
-- **Impact**: `high`, `medium`, `low`
-
-### Adding New Blogs
-
-Edit `data/blogs.json` and add your blog post:
-
-```json
-{
-  "title": "Your Blog Post Title",
-  "url": "https://blog.yourdomain.com/your-post-slug",
-  "description": "Brief description of what the blog post covers"
-}
-```
-
-### Blog Schema
-
-- **Required**: `title`, `url`, `description`
-- **Simple Structure**: Just title, URL, and description for easy maintenance
-- **Search Optimized**: Title and description are used for relevance scoring
-
-## 🛠 Deployment
-
-### Quick Deploy
-
-```bash
-# Clone and deploy
 git clone https://github.com/myselfshravan/simple-mcp-server.git
 cd simple-mcp-server
 npm install
-vercel --prod
+npm test          # 7 tests, including a real stdio MCP round-trip
 ```
 
-### GitHub Integration
+### Plug it into Claude Desktop / Claude Code
 
-1. Fork this repository
-2. Connect to Vercel
-3. Auto-deploys on every push
+Add this to `claude_desktop_config.json` (or `.mcp.json` for Claude Code):
 
-### Local Development
+```json
+{
+  "mcpServers": {
+    "portfolio": {
+      "command": "node",
+      "args": ["/absolute/path/to/simple-mcp-server/src/index.js"]
+    }
+  }
+}
+```
+
+Then ask: *"Use the portfolio tools to list Shravan's high-impact projects."*
+
+Or run it in Docker:
 
 ```bash
-npm install
-npm run dev:vercel  # Vercel local environment
-# or
-npm run dev        # Node.js stdio version
+docker build -t simple-mcp-server .
+docker run -i --rm simple-mcp-server   # MCP over stdio
 ```
 
-## 📂 Project Structure
+### Hit the live HTTP API
 
-```
-├── api/                    # Vercel serverless functions
-│   ├── call.js            # POST /api/call - Execute MCP tools
-│   ├── health.js          # GET /api/health - Health check
-│   └── tools.js           # GET /api/tools - List tools
-├── data/                   # Data files
-│   ├── projects.json      # Portfolio projects database
-│   └── blogs.json         # Blog posts database
-├── public/                 # Static files
-│   └── index.html         # Documentation landing page
-├── src/                    # Source code
-│   ├── handlers.js        # MCP tool implementations
-│   └── queryEngine.js     # Search and query logic
-├── package.json           # Dependencies and scripts
-├── vercel.json            # Vercel configuration
-└── README.md              # This documentation
+```bash
+curl https://simple-mcp-server-theta.vercel.app/api/tools
+
+curl -X POST https://simple-mcp-server-theta.vercel.app/api/call \
+  -H "Content-Type: application/json" \
+  -d '{"name": "search_all", "arguments": {"query": "React", "limit": 5}}'
 ```
 
-## 🔧 Customization
+Run the HTTP API locally with `npm run dev:vercel`. Deploy your own copy with `npm run deploy`.
 
-1. **Add Custom Tools**: Extend `src/handlers.js` with new MCP tools
-2. **Modify Search Logic**: Update `src/queryEngine.js` for custom search behavior
-3. **Change Data Schema**: Modify `data/projects.json` structure as needed
-4. **Styling**: Update `public/index.html` for custom landing page
+## Tools
+
+| Tool | What it does | Key arguments |
+| --- | --- | --- |
+| `query_projects` | Relevance-ranked project search | `query`*, `category`, `status`, `impact`, `technology`, `limit` |
+| `get_project` | Full details for one project | `id`* |
+| `list_projects` | Every project, sorted | `sortBy` (`created`, `name`, `impact`, `status`), `order` |
+| `get_project_stats` | Tech, category and impact distribution, plus most recent projects | none |
+| `query_blogs` | Relevance-ranked blog search | `query`*, `limit` |
+| `get_blog` | One post by title (partial match) or URL | `title` or `url` |
+| `list_blogs` | Every post, sorted | `sortBy` (`title`, `url`), `order` |
+| `get_blog_stats` | Topic distribution and recent posts | none |
+| `search_all` | Projects + blogs, merged and ranked | `query`*, `limit` |
+| `echo`, `add` | Connectivity checks | `message` / `a`, `b` |
+
+`*` = required. Filters: category is `api`, `web-app`, `mobile-app`, `ml` or `utility`. Status is `production`, `development`, `prototype` or `archived`. Impact is `high`, `medium` or `low`.
+
+### HTTP endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/tools` | Tool list and JSON schemas |
+| `POST` | `/api/call` | `{"name": "<tool>", "arguments": {...}}` |
+| `GET` | `/api/health` | Liveness check |
+
+## Make it yours
+
+Fork it, swap in your own data, deploy. Your AI-queryable portfolio is live in five minutes.
+
+- **Projects** go in `data/projects.json`. Required fields: `id`, `name`, `description`, `technologies`, `impact`, `status`, `category`, `created`. Optional: `tags`, `links`, `highlights`.
+- **Blogs** go in `data/blogs.json`. Each post needs `title`, `url` and `description`.
+
+## Project structure
+
+```
+api/            Vercel serverless functions (tools, call, health)
+src/index.js    stdio MCP server
+src/handlers.js tool registry + dispatch (shared by both transports)
+src/queryEngine.js  scoring, filtering, sorting, stats
+data/           projects.json, blogs.json
+public/         landing page served by Vercel
+test/           node:test suite (query engine + stdio MCP smoke test)
+```
+
+## Tech stack
+
+Node.js 18+ (ESM) · `@modelcontextprotocol/sdk` · Vercel Serverless Functions · `node:test` · GitHub Actions · Docker
 
 ## License
 
-MIT
+[MIT](LICENSE) © Shravan Revanna

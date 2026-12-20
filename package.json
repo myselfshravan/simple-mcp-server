@@ -1,7 +1,7 @@
 {
   "name": "simple-mcp-server",
   "version": "1.0.0",
-  "description": "A simple MCP server deployable on Vercel",
+  "description": "Portfolio-as-an-MCP-server: LLM-queryable projects and blogs over stdio and a Vercel HTTP API",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "dev:vercel": "vercel dev",
     "build": "echo 'Serverless build - no build step required'",
     "deploy": "vercel --prod",
-    "test": "echo 'No tests configured'"
+    "test": "node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0"
@@ -27,6 +27,6 @@
     "vercel",
     "serverless"
   ],
-  "author": "",
+  "author": "Shravan Revanna",
   "license": "MIT"
 }
