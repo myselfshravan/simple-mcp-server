@@ -2,11 +2,9 @@
 
 set -e
 
-echo "Building MCP server..."
+echo "Building MCP server image..."
 docker build -t simple-mcp-server .
 
-echo "Running MCP server..."
-docker run -d --name mcp-server-instance -p 3000:3000 simple-mcp-server
-
-echo "MCP server deployed successfully!"
-echo "Server is running on port 3000"
+echo "Built simple-mcp-server."
+echo "It speaks MCP over stdio. Point your MCP client at:"
+echo "  docker run -i --rm simple-mcp-server"

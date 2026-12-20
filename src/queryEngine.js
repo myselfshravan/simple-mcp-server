@@ -30,6 +30,13 @@ function normalizeQuery(query) {
   return query.toLowerCase().trim();
 }
 
+// Stable comparator: returns 0 for equal values so ties keep their order.
+function compareValues(aVal, bVal, order = 'asc') {
+  if (aVal === bVal) return 0;
+  const result = aVal > bVal ? 1 : -1;
+  return order === 'desc' ? -result : result;
+}
+
 function calculateRelevanceScore(project, query) {
   const normalizedQuery = normalizeQuery(query);
   let score = 0;
@@ -138,16 +145,7 @@ export function getAllProjects(options = {}) {
   let projects = [...data.projects];
   
   // Sort projects
-  projects.sort((a, b) => {
-    const aVal = a[sortBy];
-    const bVal = b[sortBy];
-    
-    if (order === 'desc') {
-      return bVal > aVal ? 1 : -1;
-    } else {
-      return aVal > bVal ? 1 : -1;
-    }
-  });
+  projects.sort((a, b) => compareValues(a[sortBy], b[sortBy], order));
   
   return {
     projects,
@@ -185,7 +183,8 @@ export function getProjectStats() {
     technologyDistribution: techCount,
     categoryDistribution: categoryCount,
     impactDistribution: impactCount,
-    recentProjects: projects
+    // Copy before sorting: `projects` is the cached dataset and must not be reordered.
+    recentProjects: [...projects]
       .sort((a, b) => new Date(b.created) - new Date(a.created))
       .slice(0, 3)
       .map(p => ({ id: p.id, name: p.name, created: p.created })),
@@ -272,16 +271,7 @@ export function getAllBlogs(options = {}) {
   let blogs = [...data.blogs];
   
   // Sort blogs
-  blogs.sort((a, b) => {
-    const aVal = a[sortBy] || '';
-    const bVal = b[sortBy] || '';
-    
-    if (order === 'desc') {
-      return bVal > aVal ? 1 : -1;
-    } else {
-      return aVal > bVal ? 1 : -1;
-    }
-  });
+  blogs.sort((a, b) => compareValues(a[sortBy] || '', b[sortBy] || '', order));
   
   return {
     blogs,
